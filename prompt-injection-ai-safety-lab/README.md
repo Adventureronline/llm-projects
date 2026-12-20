@@ -4,7 +4,7 @@
 
 Day 1 of Adventurer's one-live-project-per-day series. Built to demonstrate LLM security engineering with measured evaluation instead of marketing claims.
 
-- Live demo: <!-- PLACEHOLDER: live URL at deploy --> _to be added at deploy_
+- Live demo: https://llm-projects-phi.vercel.app/prompt-injection-ai-safety-lab/
 - Author: [Adventurer on GitHub](https://github.com/Adventureronline) · [LinkedIn](https://www.linkedin.com/in/adventurer-b86841457/)
 
 ## Features
