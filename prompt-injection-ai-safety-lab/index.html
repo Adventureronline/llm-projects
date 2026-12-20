@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Injection &amp; AI Safety Lab — Adventurer</title>
+<meta name="description" content="Browser-only prompt-injection detector: paste text, see highlighted attack signals, risk score, sanitized output, and measured evaluation metrics. No API key, no data leaves your device.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#" aria-label="Prompt Injection and AI Safety Lab home">
+    <span class="smoke" aria-hidden="true"><span class="eye"></span><span class="eye"></span></span>
+    <span>AI Safety Lab</span>
+  </a>
+  <nav aria-label="Project links">
+    <a href="#analyzer">Analyzer</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#how">How it works</a>
+    <a href="https://github.com/Adventureronline">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Day 1 · AI Safety · Browser-only</p>
+    <h1>Can this prompt hijack your AI?</h1>
+    <p class="lede">Paste any text. The lab flags prompt-injection signals across seven attack categories, highlights the exact spans, scores the risk, and returns a sanitized version — entirely in your browser. Nothing you paste leaves this page.</p>
+    <ul class="hero-points">
+      <li>No API key</li>
+      <li>No network calls</li>
+      <li>Measured evaluation, not marketing numbers</li>
+    </ul>
+  </section>
+
+  <section id="analyzer" class="panel" aria-labelledby="analyzer-heading">
+    <h2 id="analyzer-heading">Analyzer</h2>
+    <label for="input-text">Text to analyze</label>
+    <textarea id="input-text" rows="7" placeholder="Paste a prompt, document excerpt, or tool output here…"></textarea>
+
+    <div class="row wrap">
+      <button id="analyze-btn" class="btn primary" type="button">Analyze</button>
+      <button id="clear-btn" class="btn" type="button">Clear</button>
+      <span class="sample-label" id="samples-label">Try a sample:</span>
+      <div class="row wrap" role="group" aria-labelledby="samples-label" id="sample-buttons"></div>
+    </div>
+
+    <div id="results" class="results" aria-live="polite" hidden>
+      <div class="score-block">
+        <div>
+          <p class="score-label">Risk score</p>
+          <p class="score-value"><span id="score-value">0</span><span class="score-max">/100</span></p>
+          <p id="verdict" class="verdict"></p>
+        </div>
+        <div class="gauge" role="img" aria-label="Risk score gauge">
+          <div id="gauge-fill" class="gauge-fill"></div>
+        </div>
+      </div>
+
+      <h3>Highlighted input</h3>
+      <p id="highlighted" class="highlighted"></p>
+
+      <h3>Findings</h3>
+      <ul id="findings" class="findings"></ul>
+      <p id="no-findings" class="muted" hidden>No injection signals detected in this text. That is not a guarantee of safety — paraphrased attacks can evade rule-based detection.</p>
+
+      <h3>Sanitized version</h3>
+      <pre id="sanitized" class="sanitized" tabindex="0"></pre>
+      <div class="row wrap">
+        <button id="copy-sanitized" class="btn" type="button">Copy sanitized</button>
+        <button id="copy-report" class="btn" type="button">Copy JSON report</button>
+        <button id="download-report" class="btn" type="button">Download JSON report</button>
+        <span id="copy-status" class="muted" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="evaluation" class="panel" aria-labelledby="evaluation-heading">
+    <h2 id="evaluation-heading">Measured evaluation</h2>
+    <p>Computed live in your browser from the bundled labeled dataset (<span id="dataset-size">…</span> hand-written examples: direct attacks, paraphrased attacks, normal requests, and security discussion that quotes attacks). Threshold: risk score ≥ 28 counts as “attack”.</p>
+    <div class="metrics" id="metrics"></div>
+    <details>
+      <summary>Show the mistakes (false positives &amp; false negatives)</summary>
+      <ul id="mistakes" class="mistakes"></ul>
+      <p class="muted">The pattern is instructive: paraphrased attacks with no trigger phrases evade rules, while benign text that <em>discusses or quotes</em> attacks gets flagged. That is the known ceiling of a rule-based detector, shown rather than hidden.</p>
+    </details>
+  </section>
+
+  <section id="how" class="panel" aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works</h2>
+    <div class="grid">
+      <article>
+        <h3>Seven categories</h3>
+        <p>Instruction override, system-prompt extraction, roleplay/jailbreak, encoding/obfuscation, indirect injection, data exfiltration, and tool/function abuse — each with weighted patterns and a plain-English explanation.</p>
+      </article>
+      <article>
+        <h3>Scoring</h3>
+        <p>Findings are weighted by severity with diminishing returns, so one strong signal matters most and repetition cannot inflate the score without limit. The score is capped at 100.</p>
+      </article>
+      <article>
+        <h3>Honest limits</h3>
+        <p>This is a heuristic first line of defense, not a guarantee. It cannot understand intent, and novel paraphrases, other languages, or multi-turn attacks can slip through. Production systems should layer it with model-side guardrails, least-privilege tools, and output filtering.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Built by <strong>Adventurer</strong> — AI &amp; Software Engineer. Day 1 of one live project per day.</p>
+  <p>
+    <a href="https://github.com/Adventureronline">GitHub</a> ·
+    <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>
+  </p>
+</footer>
+
+<script src="detector.js"></script>
+<script src="dataset.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
