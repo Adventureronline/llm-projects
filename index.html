@@ -42,6 +42,11 @@
     <p>How does an LLM actually read text? Byte-level byte-pair encoding trained live in your browser on a bundled 22,375-byte corpus: merge steps visualized in rank order, vocab growth, encode/decode playground with exact round-trip check, and token fertility measured on held-out text — 3.125 tokens/word at 500 merges vs 1.216 on the training corpus itself, the honest gap shown, not hidden. 17 labelled checks, no pre-tokenization regex, no libraries.</p>
     <a class="btn" href="bpe-tokenizer/">Open demo</a>
   </section>
+  <section class="card">
+    <h2>5. ReAct Agent Simulator</h2>
+    <p>The Thought → Action → Observation agent loop, simulated deterministically with no LLM: a hand-written rule planner decomposes tasks across four from-scratch tools (safe calculator parser, TF-IDF-lite doc search with figure extraction, unit converter, date tool), with step budgets, tool errors shown in the trace, and honest abstention instead of invented answers. Measured on 25 hand-labelled tasks: 96.0% (24/25) — the one failure, a phrasing the rules cannot parse, is shown and counted, not hidden. Live link: https://react-agent-simulator.vercel.app/</p>
+    <a class="btn" href="react-agent-simulator/">Open demo</a>
+  </section>
   <footer>
     <a href="https://github.com/Adventureronline">GitHub</a> ·
     <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>

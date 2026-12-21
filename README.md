@@ -14,6 +14,7 @@ One live project per day, each with a working demo, source code, measured evalua
 | 3 | [Resume–Job Matcher](resume-job-matcher/) | Lexical resume–job matching without an LLM: 87-skill taxonomy with aliases and boundary-safe extraction, hybrid weighted skill-overlap + TF-IDF cosine score with breakdown, keyword gaps, hand-labelled ranking evaluation (87.5% top-1, MRR 0.938, precision@3 79.2% on 8 labelled jobs) | https://resume-job-matcher-flame.vercel.app/ |
 
 | 4 | [BPE Tokenizer From Scratch](bpe-tokenizer/) | Byte-level BPE trained live in-browser on a 22,375-byte bundled corpus: merge table in rank order, vocab growth, encode/decode round-trip, fertility/compression vs char and word baselines, held-out comparison (500 merges: 2.115 chars/token, fertility 3.125 held-out vs 1.216 on-corpus), 17 labelled checks | https://bpe-tokenizer-woad.vercel.app/ |
+| 5 | [ReAct Agent Simulator](react-agent-simulator/) | Deterministic rule-based simulation of the ReAct agent loop (no LLM): Thought/Action/Observation trace, 4 from-scratch tools, step budgets, abstention, measured evaluation (96.0%, 24/25 hand-labelled tasks, failure shown) | https://react-agent-simulator.vercel.app/ |
 
 ## Connect
 

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReAct Agent Simulator — Adventurer</title>
+<meta name="description" content="A deterministic, rule-based simulation of the ReAct Thought/Action/Observation agent loop in vanilla JS: four from-scratch tools, multi-step task chains, step budgets, tool errors, honest abstention, and a labelled evaluation suite. No LLM — the planner is hand-written pattern matching.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-name">Adventurer</div>
+        <div class="brand-headline">AI &amp; Software Engineer | LLMs, DSA &amp; Machine Learning | Open to Remote Roles &amp; Relocation Abroad</div>
+      </div>
+    </div>
+    <nav class="site-links" aria-label="Profiles">
+      <a href="../">LLM Projects</a>
+      <a href="https://github.com/Adventureronline" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/adventurer-b86841457/" rel="noopener">LinkedIn</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">LLM Projects · Project 5</p>
+    <h1>ReAct Agent <span class="accent">Simulator</span></h1>
+    <p class="lede">
+      Real LLM agents work in a loop: <strong>Thought</strong> (decide what to
+      do), <strong>Action</strong> (call a tool), <strong>Observation</strong>
+      (read the result), repeat until the task is done or the step budget runs
+      out. This page <strong>simulates that loop deterministically</strong>:
+      give it a task and watch it decompose the task into tool calls — search
+      the bundled docs, extract a figure, feed it to the calculator — with
+      every thought, action, and observation shown in the trace.
+    </p>
+    <p class="honest-note">
+      <strong>Honest label — this is a simulation, not an AI agent.</strong>
+      There is <strong>no LLM</strong> anywhere in this project. The planner is
+      <strong>hand-written pattern-matching rules</strong> over a fixed set of
+      task templates, and the “thoughts” are template strings explaining which
+      rule fired. It demonstrates agent-loop and tool-use <em>mechanics</em> —
+      decomposition, observations feeding the next step, step budgets, tool
+      errors, abstention — not reasoning. Phrase a task outside its templates
+      and it will abstain rather than invent an answer; that failure mode is
+      part of the demo, and one such case is counted in the evaluation below.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="run-h">
+    <h2 id="run-h">Run a task</h2>
+    <p>
+      Pick a sample task or write your own. Supported shapes: arithmetic
+      (<code>Calculate (12 + 8) * 3</code>), unit conversion
+      (<code>Convert 10 km to miles</code>), date questions with
+      <code>YYYY-MM-DD</code> dates, questions about the bundled docs
+      (<code>According to the docs, what is the population of Aurora City?</code>),
+      percentages of a doc figure, and chains joined with
+      <code>then divide by …</code> / <code>then convert to …</code>.
+      Anything else abstains — try it.
+    </p>
+    <div class="control">
+      <label for="sample-select">Sample tasks (from the labelled suite)</label>
+      <select id="sample-select"></select>
+    </div>
+    <div class="control">
+      <label for="task-input">Task</label>
+      <textarea id="task-input" rows="3" spellcheck="false"></textarea>
+    </div>
+    <div class="control">
+      <label for="budget-slider">Step budget (max tool calls)</label>
+      <div class="slider-row">
+        <input type="range" id="budget-slider" min="1" max="10" step="1" value="6"
+          aria-describedby="run-status">
+        <span class="slider-value"><span id="budget-value">6</span> <small>steps</small></span>
+      </div>
+    </div>
+    <div class="button-row">
+      <button type="button" id="run-btn">Run agent</button>
+    </div>
+    <p id="run-status" class="status" role="status" aria-live="polite"></p>
+    <div id="trace-list" class="trace" aria-label="Thought, action, observation trace"></div>
+    <div id="final-panel" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="tools-h">
+    <h2 id="tools-h">The four tools</h2>
+    <p>
+      Each tool is implemented from scratch in <code>core.js</code> — the same
+      UMD module the Node test suite exercises. Tool failures (division by
+      zero, incompatible units, impossible dates, empty search results) are
+      returned as observations and shown in the trace, never swallowed.
+    </p>
+    <div class="tool-grid">
+      <article class="tool-card">
+        <h3>calculator</h3>
+        <p>Recursive-descent expression parser — no <code>eval</code>.
+          <code>+ − * /</code>, parentheses, decimals, unary minus, postfix
+          <code>%</code> (percent). Division by zero is a tool error.</p>
+      </article>
+      <article class="tool-card">
+        <h3>search</h3>
+        <p>Keyword / TF-IDF-lite ranking over 12 bundled, fictional reference
+          docs, returning ranked snippets with titles. When the task names a
+          figure (“population”, “height”, …), the number nearest that word in
+          the top document is extracted for the next step.</p>
+      </article>
+      <article class="tool-card">
+        <h3>convert</h3>
+        <p>Length, mass, volume, temperature, and time (km/mi, kg/lb, °C/°F,
+          m/ft, L/gal, …). Converting across dimensions is a tool error.</p>
+      </article>
+      <article class="tool-card">
+        <h3>date</h3>
+        <p>Days between dates, add days, day of week — pure functions of the
+          input dates in UTC. The tool never reads “today”, so every result
+          is reproducible.</p>
+      </article>
+    </div>
+    <h3>Bundled documents (fictional)</h3>
+    <p class="hint">
+      Hand-written for this simulation — not scraped, not real-world facts.
+      Search can only ever find what is written here.
+    </p>
+    <div id="docs-list" class="docs"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="eval-h">
+    <h2 id="eval-h">Labelled evaluation, run live</h2>
+    <p>
+      25 hand-labelled tasks — single-tool, multi-step chains, abstention
+      cases, tool-error cases, step-budget cases, and one known limitation —
+      run through the exact agent on this page. A task passes only if the
+      final status matches its label <em>and</em> the answer value matches
+      within its stated tolerance. Failures are listed, not hidden. Because
+      the suite is hand-written by the same author as the rules, a high score
+      proves the implementation matches its specification — it does
+      <strong>not</strong> prove the planner generalises to new phrasings.
+      The known-limitation task exists to show exactly where it does not.
+    </p>
+    <div class="button-row">
+      <button type="button" id="rerun-eval-btn">Re-run evaluation</button>
+    </div>
+    <p id="eval-summary" class="result" role="status" aria-live="polite">Running evaluation…</p>
+    <dl class="stats" id="eval-stats" aria-label="Evaluation statistics by category"></dl>
+    <div id="eval-failures"></div>
+    <div class="table-scroll">
+      <table id="eval-table">
+        <caption>Per-task results: expected vs measured</caption>
+        <thead>
+          <tr>
+            <th scope="col">Task</th>
+            <th scope="col">Category</th>
+            <th scope="col">Expected</th>
+            <th scope="col">Measured</th>
+            <th scope="col">Steps</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody id="eval-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol class="steps">
+      <li><strong>Plan by rules.</strong> The planner matches the task text
+        against hand-written templates (percent-of-a-doc-figure,
+        convert-then-divide, days-between-then-divide, …) and emits a list of
+        tool-call steps. No match means abstention, with the supported shapes
+        listed — the simulator never guesses.</li>
+      <li><strong>Execute the loop.</strong> Each step renders as a
+        Thought / Action / Observation card. A step can reference
+        <code>$prev</code>, the numeric result of the previous observation —
+        that is how a searched figure flows into the calculator, exactly the
+        data flow a real ReAct agent relies on.</li>
+      <li><strong>Respect the budget.</strong> The step budget caps tool
+        calls. A plan longer than the budget stops mid-trace in a
+        budget-exceeded state with no answer — the same guardrail production
+        agents need against runaway loops.</li>
+      <li><strong>Surface tool errors.</strong> Division by zero, incompatible
+        units, impossible dates, and empty searches appear in the trace and
+        end the run as a reported failure or an abstention, never as a
+        fabricated result.</li>
+      <li><strong>Measure honestly.</strong> The labelled suite above runs
+        live; its one deliberate failure — “grows by a fifth”, a fair question
+        no template parses — is counted in the score.</li>
+    </ol>
+    <h3>Honest limits</h3>
+    <ul>
+      <li><strong>No LLM, no reasoning.</strong> The planner is regex-style
+        pattern matching over fixed templates. It cannot rephrase, recover
+        from a misunderstood task, choose between tools on merit, or handle
+        any phrasing its author did not anticipate. A real ReAct agent's
+        planner is a language model; this page simulates the loop around it.</li>
+      <li><strong>Template coverage is the ceiling.</strong> Supported shapes
+        are listed in the run panel. Synonyms, fractions in words (“a fifth”),
+        multi-figure questions (“students plus faculty”), and anything
+        requiring world knowledge abstain.</li>
+      <li><strong>Toy search.</strong> 12 short fictional docs, keyword
+        TF-IDF-lite, no embeddings, no semantic matching. Figure extraction is
+        “nearest number to a hint word” — transparent, and wrong whenever a
+        document puts a different number closer.</li>
+      <li><strong>Self-authored evaluation.</strong> The 25 labelled tasks were
+        written alongside the rules, so the success rate measures
+        spec-compliance, not generalisation. Treat it as a regression suite,
+        not a benchmark.</li>
+      <li><strong>No side effects.</strong> Tools are pure functions; there is
+        no network, no API key, no state between runs, and nothing you type
+        leaves the page.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Built by <strong>Adventurer</strong> ·
+      <a href="https://github.com/Adventureronline">GitHub</a> ·
+      <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>
+    </p>
+    <p class="fine">Vanilla HTML/CSS/JS. Core logic is a dependency-free UMD module
+      (<code>core.js</code>) shared between this page and its Node test suite.
+      Simulation only — no LLM is involved.</p>
+  </div>
+</footer>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
