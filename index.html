@@ -11,7 +11,7 @@
   main{max-width:880px;margin:0 auto;padding:48px 20px 64px}
   .eyes{display:flex;gap:10px;margin-bottom:20px}.eyes span{width:14px;height:14px;border-radius:50%;background:var(--accent)}
   h1{font-size:2.2rem;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 36px}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:20px}
   .card h2{margin:0 0 8px;font-size:1.3rem}.card p{color:var(--muted);margin:0 0 16px}
   a{color:var(--accent)}a.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600}
   footer{margin-top:40px;color:var(--muted);font-size:.95rem}
@@ -26,6 +26,11 @@
     <h2>1. Prompt Injection &amp; AI Safety Lab</h2>
     <p>Can this prompt hijack your AI? Paste any text and the lab flags prompt-injection signals across seven categories, highlights the exact spans, explains each finding, scores the risk, and returns a sanitized version. Measured: 85.7% F1 on a 56-example labeled dataset.</p>
     <a class="btn" href="prompt-injection-ai-safety-lab/">Open live demo</a>
+  </section>
+  <section class="card">
+    <h2>2. Cited-QA Document Intelligence</h2>
+    <p>Ask documents, get answers with receipts. Extractive question answering over a bundled 18-document corpus: sentence-aware chunking with overlap, BM25 retrieval, verbatim quoted answers with citations, and honest abstention when the corpus has no answer. No LLM generation. Measured on 30 labeled questions: 100% recall, MRR 1.00, 96.7% answer-span hit rate.</p>
+    <a class="btn" href="cited-qa-document-intelligence/">Open demo</a>
   </section>
   <footer>
     <a href="https://github.com/Adventureronline">GitHub</a> ·

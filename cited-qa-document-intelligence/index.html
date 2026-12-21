@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cited-QA Document Intelligence — Adventurer</title>
+<meta name="description" content="Browser-only extractive question answering over a bundled corpus: BM25 retrieval, verbatim quoted answers with citations, and measured evaluation. No LLM generation, no API key, no network calls.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#ask">Skip to the question box</a>
+<header class="site-header">
+  <a class="brand" href="../" aria-label="Back to LLM Projects hub">
+    <span class="smoke" aria-hidden="true"><span class="eye"></span><span class="eye"></span></span>
+    <span>Cited-QA</span>
+  </a>
+  <nav aria-label="Project sections">
+    <a href="#ask">Ask</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#corpus">Corpus</a>
+    <a href="#how">How it works</a>
+    <a href="https://github.com/Adventureronline/llm-projects">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Project 2 · Document Intelligence · Browser-only</p>
+    <h1>Ask documents. Get answers with receipts.</h1>
+    <p class="lede">This is <strong>extractive</strong> question answering, not LLM generation. Documents are chunked, indexed with BM25, and your question retrieves the most relevant passages. The answer is assembled from <em>verbatim quotes</em>, each with a citation to its document and chunk — so every claim can be checked against the source. When the corpus has no answer, it says so instead of improvising.</p>
+    <ul class="hero-points">
+      <li>No LLM generation</li>
+      <li>No API key</li>
+      <li>No network calls</li>
+      <li>Measured evaluation, failures shown</li>
+    </ul>
+    <p class="corpus-stats" id="corpus-stats">Loading corpus…</p>
+  </section>
+
+  <section id="ask" class="panel" aria-labelledby="ask-heading">
+    <h2 id="ask-heading">Ask the corpus</h2>
+    <form id="ask-form">
+      <label for="question">Your question</label>
+      <div class="ask-row">
+        <input id="question" name="question" type="text" autocomplete="off"
+               placeholder="e.g. Why add overlap between consecutive chunks?">
+        <label class="k-label" for="top-k">Chunks
+          <select id="top-k" name="top-k">
+            <option value="3">3</option>
+            <option value="5" selected>5</option>
+            <option value="8">8</option>
+          </select>
+        </label>
+        <button class="btn primary" type="submit">Ask</button>
+      </div>
+    </form>
+    <div class="row wrap">
+      <span class="sample-label" id="samples-label">Try a sample:</span>
+      <div class="row wrap no-margin" role="group" aria-labelledby="samples-label" id="sample-buttons"></div>
+    </div>
+
+    <div id="results" class="results" aria-live="polite" hidden>
+      <h3>Extractive answer</h3>
+      <p class="muted small">Quoted verbatim from the retrieved chunks. Select a citation to jump to the source passage.</p>
+      <div id="answer"></div>
+      <p id="abstention" class="abstention" hidden><strong>No supporting passage found.</strong> The bundled corpus does not cover this question, so the system abstains rather than inventing an answer. Try one of the sample questions, or browse the corpus below.</p>
+
+      <h3>Retrieved chunks</h3>
+      <p class="muted small">Ranked by BM25 score. Matched query terms are highlighted.</p>
+      <ol id="chunks" class="chunks"></ol>
+    </div>
+  </section>
+
+  <section id="evaluation" class="panel" aria-labelledby="evaluation-heading">
+    <h2 id="evaluation-heading">Measured evaluation</h2>
+    <p>Computed live in your browser from <span id="eval-count">…</span> hand-labeled questions, retrieving the top 5 chunks per question. Precision and recall are document-level: of the unique documents retrieved, how many were labeled relevant (precision), and of the labeled relevant documents, how many were retrieved (recall). MRR is the mean reciprocal rank of the first relevant chunk. Answer-span hit rate checks that a quoted answer sentence contains the expected evidence keywords. Most questions have a single relevant document, which caps precision — that is shown, not hidden.</p>
+    <div class="metrics" id="metrics"></div>
+    <h3>Failures</h3>
+    <p class="muted">A question counts as a failure when recall is below 100% or the quoted answer misses the expected evidence.</p>
+    <ul id="failures" class="failures"></ul>
+    <details>
+      <summary>Per-question results</summary>
+      <div class="table-wrap">
+        <table id="eval-table">
+          <thead>
+            <tr><th scope="col">Question</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">Span hit</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section id="corpus" class="panel" aria-labelledby="corpus-heading">
+    <h2 id="corpus-heading">Bundled corpus</h2>
+    <p>The entire knowledge base: short documents on AI and software engineering, written for this demo. The system can only quote from these texts. Expand any document to read it in full and verify the citations.</p>
+    <div id="corpus-list" class="corpus-list"></div>
+  </section>
+
+  <section id="how" class="panel" aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works</h2>
+    <div class="grid">
+      <article>
+        <h3>Chunking with overlap</h3>
+        <p>Documents are split into sentence-aware chunks of up to 70 words. Consecutive chunks share trailing sentences (up to 18 words of overlap) so facts that straddle a boundary stay retrievable. Every chunk records its document, position, and character offsets.</p>
+      </article>
+      <article>
+        <h3>BM25 retrieval</h3>
+        <p>Chunks are indexed with BM25 (k1 = 1.5, b = 0.75): term frequency saturates, document length is normalised, and rare terms outweigh common ones. Title terms get a small boost. Matching is lexical — exact terms, lightly stemmed — with no embedding model.</p>
+      </article>
+      <article>
+        <h3>Extractive answers</h3>
+        <p>Sentences inside the retrieved chunks are scored by idf-weighted query-term overlap. The best are quoted verbatim with citations. Nothing is paraphrased or generated, so an answer can never contain a claim the source did not make.</p>
+      </article>
+      <article>
+        <h3>Honest limits</h3>
+        <p>Lexical retrieval misses paraphrases that share no terms with the source — the evaluation failures show exactly that. The corpus is small and bundled; there is no document upload, no semantic search, and no synthesis across documents. A production RAG system would add embeddings, reranking, and a generative model on top of this retrieval core.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Built by <strong>Adventurer</strong> — AI &amp; Software Engineer, open to remote roles and relocation abroad. Project 2 in the LLM Projects series.</p>
+  <p>
+    <a href="../">LLM Projects hub</a> ·
+    <a href="https://github.com/Adventureronline/llm-projects">GitHub repository</a> ·
+    <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>
+  </p>
+</footer>
+
+<script src="core.js"></script>
+<script src="corpus.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
