@@ -32,6 +32,11 @@
     <p>Ask documents, get answers with receipts. Extractive question answering over a bundled 18-document corpus: sentence-aware chunking with overlap, BM25 retrieval, verbatim quoted answers with citations, and honest abstention when the corpus has no answer. No LLM generation. Measured on 30 labeled questions: 100% recall, MRR 1.00, 96.7% answer-span hit rate.</p>
     <a class="btn" href="cited-qa-document-intelligence/">Open demo</a>
   </section>
+  <section class="card">
+    <h2>3. Resume–Job Matcher</h2>
+    <p>How well does this resume match this job — measured, not vibes. Lexical matching with no LLM: skill extraction against an 87-skill taxonomy with aliases, a hybrid score blending weighted skill overlap with TF-IDF cosine similarity, matched/missing skill chips, keyword-gap suggestions, and a hand-labelled ranking evaluation. Measured on 8 labelled jobs ranking 8 sample resumes: 87.5% top-1 accuracy, MRR 0.938, precision@3 79.2% — with the one deliberately ambiguous failure shown, not hidden.</p>
+    <a class="btn" href="resume-job-matcher/">Open demo</a>
+  </section>
   <footer>
     <a href="https://github.com/Adventureronline">GitHub</a> ·
     <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>

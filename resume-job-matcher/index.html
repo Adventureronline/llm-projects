@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume–Job Matcher — Adventurer</title>
+<meta name="description" content="Browser-only lexical resume–job matching: skill taxonomy with aliases, hybrid skill-overlap + TF-IDF cosine score, keyword gaps, and a hand-labelled ranking evaluation. No LLM, no API key, no network calls.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#matcher">Skip to the matcher</a>
+<header class="site-header">
+  <a class="brand" href="../" aria-label="Back to LLM Projects hub">
+    <span class="smoke" aria-hidden="true"><span class="eye"></span><span class="eye"></span></span>
+    <span>Resume–Job Matcher</span>
+  </a>
+  <nav aria-label="Project sections">
+    <a href="#matcher">Matcher</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#how">How it works</a>
+    <a href="#limits">Honest limits</a>
+    <a href="https://github.com/Adventureronline/llm-projects">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Project 3 · Applied NLP · Browser-only</p>
+    <h1>How well does this resume match this job — measured, not vibes.</h1>
+    <p class="lede">Paste a resume and a job description. The matcher extracts skills against a bundled taxonomy (aliases included: <em>k8s</em> counts as Kubernetes, <em>JS</em> as JavaScript), blends weighted skill overlap with TF-IDF cosine similarity, and shows exactly which skills matched, which are missing, and which keywords the job emphasises that the resume never uses.</p>
+    <p class="honest"><strong>Honest label:</strong> there is <strong>no LLM and no semantic model</strong> here. Matching is lexical — exact terms, light stemming, a hand-written skill list. It cannot tell whether you are actually good at the skills you name, and the evaluation panel below shows where that breaks.</p>
+    <ul class="hero-points">
+      <li>No LLM</li>
+      <li>No API key</li>
+      <li>No network calls — your text never leaves the page</li>
+      <li>Measured evaluation, failures shown</li>
+    </ul>
+    <p class="corpus-stats" id="corpus-stats">Loading taxonomy…</p>
+  </section>
+
+  <section id="matcher" class="panel" aria-labelledby="matcher-heading">
+    <h2 id="matcher-heading">Match a resume to a job</h2>
+    <p class="muted">Preloaded with the deliberately ambiguous sample pair from the evaluation set: an ML engineer’s resume against an “AI Product Engineer” job whose text repeats LLM vocabulary but whose day-to-day work is product engineering. Pick other samples, or paste your own text — analysis updates as you type.</p>
+    <div class="two-col">
+      <div>
+        <label for="resume-sample">Sample resume</label>
+        <select id="resume-sample"></select>
+        <label for="resume-text">Resume text</label>
+        <textarea id="resume-text" rows="12" spellcheck="false" placeholder="Paste resume text here…"></textarea>
+        <p class="muted small" id="resume-meta"></p>
+      </div>
+      <div>
+        <label for="job-sample">Sample job description</label>
+        <select id="job-sample"></select>
+        <label for="job-text">Job description text</label>
+        <textarea id="job-text" rows="12" spellcheck="false" placeholder="Paste job description text here…"></textarea>
+        <p class="muted small" id="job-meta"></p>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="analyze" type="button">Analyze match</button>
+      <button class="btn" id="clear" type="button">Clear both</button>
+    </div>
+
+    <div id="results" class="results" aria-live="polite">
+      <div class="score-head">
+        <div>
+          <span class="score-value" id="score-value">–</span>
+          <span class="score-label">hybrid match score</span>
+        </div>
+        <p class="muted small" id="score-note"></p>
+      </div>
+      <div id="breakdown"></div>
+
+      <h3>Matched skills <span class="muted small" id="matched-count"></span></h3>
+      <div id="matched"></div>
+      <h3>Missing skills — in the job, not in the resume <span class="muted small" id="missing-count"></span></h3>
+      <div id="missing"></div>
+      <h3>Extra resume skills — not asked for by this job <span class="muted small" id="extra-count"></span></h3>
+      <div id="extra"></div>
+
+      <h3>Keyword gaps</h3>
+      <p class="muted small">The job’s highest TF-IDF terms (lightly stemmed, outside the skill taxonomy) that never appear in the resume. These are lexical signals, not a shopping list: add a term only if it honestly describes your experience, with a concrete example behind it.</p>
+      <ol id="gaps" class="gaps"></ol>
+    </div>
+  </section>
+
+  <section id="evaluation" class="panel" aria-labelledby="evaluation-heading">
+    <h2 id="evaluation-heading">Measured evaluation</h2>
+    <p>Computed live in your browser. Each of the <span id="eval-job-count">…</span> hand-labelled sample jobs ranks all <span id="eval-resume-count">…</span> sample resumes with the same hybrid score used above. Labels — the relevant shortlist and the single expected-best resume per job — were written from the role intent, not tuned to the output. <strong>Top-1 accuracy</strong> is how often the expected best ranks first; <strong>MRR</strong> is the mean reciprocal rank of the expected best; <strong>Precision@3</strong> is the share of the top 3 that are labelled relevant. One job is deliberately ambiguous; it is labelled as such and its result is reported, not hidden.</p>
+    <div class="metrics" id="metrics"></div>
+    <h3>Failures</h3>
+    <p class="muted">A job counts as a failure when the expected-best resume is not ranked first.</p>
+    <ul id="failures" class="failures"></ul>
+    <details open>
+      <summary>Per-job results</summary>
+      <div class="table-wrap">
+        <table id="eval-table">
+          <thead>
+            <tr><th scope="col">Job</th><th scope="col">Expected best</th><th scope="col">Ranked first</th><th scope="col" class="num">Expected rank</th><th scope="col" class="num">Precision@3</th><th scope="col">Top 3</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section id="how" class="panel" aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works</h2>
+    <div class="grid">
+      <article>
+        <h3>Skill extraction with aliases</h3>
+        <p>A bundled taxonomy of <span id="skill-count">…</span> skills across languages, frontend, backend, data &amp; ML, databases, cloud &amp; DevOps, mobile, and practices. Each skill lists alias surface forms (JS/JavaScript, k8s/Kubernetes, ML/machine learning). Matching is case-insensitive with strict boundaries, so “Java” never matches inside “JavaScript”, “C” never matches inside “C++”, and “Node.js”, “CI/CD” and “A/B Testing” match literally.</p>
+      </article>
+      <article>
+        <h3>Hybrid score</h3>
+        <p>Score = 0.65 × weighted skill overlap + 0.35 × TF-IDF cosine similarity. A job skill’s weight is 1 + ln(mentions), so skills the job repeats count more, with saturation. TF-IDF uses sublinear term frequency and IDF from the bundled sample corpus plus the two documents being compared. Both components and their contributions are shown separately — no single opaque number.</p>
+      </article>
+      <article>
+        <h3>Keyword gaps</h3>
+        <p>Job terms are ranked by TF-IDF weight; the top terms absent from the resume (and outside the skill taxonomy, since missing skills get their own chips) become gap suggestions. Advice is templated and deliberately honest: name the term only if it is true, with evidence.</p>
+      </article>
+      <article>
+        <h3>Labelled evaluation</h3>
+        <p>The sample jobs double as a hand-labelled ranking task: relevant shortlist plus expected best per job. Top-1 accuracy, MRR and Precision@3 are computed live from the same code path as the matcher, failures are listed, and the per-job table shows every ranking.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="limits" class="panel" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">Honest limits</h2>
+    <ul class="limits">
+      <li><strong>Lexical only.</strong> No embeddings, no LLM, no semantic understanding. “Built recommendation systems” will not match a job asking for “ranking models” unless they share terms or taxonomy skills. Synonyms outside the alias list are invisible.</li>
+      <li><strong>Taxonomy-bound.</strong> Skills outside the bundled list are not extracted at all, and alias choices are judgement calls (for example, bare “Go” and “rest” are not matched, because they are ordinary English words).</li>
+      <li><strong>Presence ≠ proficiency.</strong> The matcher counts mentions. It cannot verify depth, recency, seniority, or whether a claim is true — and it can be gamed by keyword stuffing, which sublinear TF and mention-weight saturation only partly blunt. That is exactly why the gap advice says “only if true”.</li>
+      <li><strong>Emphasis is crude.</strong> Repetition is the only importance signal. The ambiguous AI Product job in the evaluation shows the cost: repeated LLM vocabulary outranks the product-engineering intent a human reads in the same text.</li>
+      <li><strong>Small labelled set.</strong> Eight jobs ranking eight fictional resumes measure this demo, not hiring quality. Real evaluation would need many real, consented resume–job pairs and outcome labels.</li>
+      <li><strong>Not a hiring tool.</strong> Scores like this should never screen people in or out on their own; at best they are a checklist for a human conversation.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Built by <strong>Adventurer</strong> — AI &amp; Software Engineer, open to remote roles and relocation abroad. Project 3 in the LLM Projects series.</p>
+  <p>
+    <a href="../">LLM Projects hub</a> ·
+    <a href="https://github.com/Adventureronline/llm-projects">GitHub repository</a> ·
+    <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>
+  </p>
+</footer>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
