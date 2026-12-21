@@ -37,6 +37,11 @@
     <p>How well does this resume match this job — measured, not vibes. Lexical matching with no LLM: skill extraction against an 87-skill taxonomy with aliases, a hybrid score blending weighted skill overlap with TF-IDF cosine similarity, matched/missing skill chips, keyword-gap suggestions, and a hand-labelled ranking evaluation. Measured on 8 labelled jobs ranking 8 sample resumes: 87.5% top-1 accuracy, MRR 0.938, precision@3 79.2% — with the one deliberately ambiguous failure shown, not hidden.</p>
     <a class="btn" href="resume-job-matcher/">Open demo</a>
   </section>
+  <section class="card">
+    <h2>4. BPE Tokenizer From Scratch</h2>
+    <p>How does an LLM actually read text? Byte-level byte-pair encoding trained live in your browser on a bundled 22,375-byte corpus: merge steps visualized in rank order, vocab growth, encode/decode playground with exact round-trip check, and token fertility measured on held-out text — 3.125 tokens/word at 500 merges vs 1.216 on the training corpus itself, the honest gap shown, not hidden. 17 labelled checks, no pre-tokenization regex, no libraries.</p>
+    <a class="btn" href="bpe-tokenizer/">Open demo</a>
+  </section>
   <footer>
     <a href="https://github.com/Adventureronline">GitHub</a> ·
     <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>

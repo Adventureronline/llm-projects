@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPE Tokenizer From Scratch — Adventurer</title>
+<meta name="description" content="Byte-level byte-pair encoding trained live in your browser in vanilla JS: watch merges being learned on a bundled corpus, encode and decode any Unicode text with an exact round-trip check, and measure token fertility — no libraries, no network.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-name">Adventurer</div>
+        <div class="brand-headline">AI &amp; Software Engineer | LLMs, DSA &amp; Machine Learning | Open to Remote Roles &amp; Relocation Abroad</div>
+      </div>
+    </div>
+    <nav class="site-links" aria-label="Profiles">
+      <a href="../">LLM Projects</a>
+      <a href="https://github.com/Adventureronline" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/adventurer-b86841457/" rel="noopener">LinkedIn</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">LLM Projects · Project 4</p>
+    <h1>BPE Tokenizer <span class="accent">From Scratch</span></h1>
+    <p class="lede">
+      A language model never sees letters or words — it sees <strong>tokens</strong>,
+      and byte-pair encoding (BPE) is the algorithm that decides what those
+      tokens are. This page implements <strong>byte-level BPE from scratch</strong>
+      in vanilla JavaScript and <strong>trains it live in your browser</strong>:
+      starting from 256 single bytes, it repeatedly merges the most frequent
+      adjacent pair in a bundled corpus. Drag the merges slider and watch the
+      vocabulary grow, then paste any text — emoji, code, any script — and see
+      it encoded, decoded, and checked for an exact round-trip.
+    </p>
+    <p class="honest-note">
+      <strong>Honest scope:</strong> this is the real algorithm at toy scale.
+      The corpus is <strong>~22&nbsp;KB</strong> (hand-written paragraphs about
+      AI/software plus deterministic template-generated sentences, assembled in
+      <code>data.js</code> — not scraped), and the vocabulary caps at
+      <strong>756 tokens</strong> (256 bytes + 500 merges). Production
+      tokenizers train on gigabytes and ship 50k–200k-token vocabularies, so
+      fertility here is far worse than GPT's — the measured comparison below
+      shows exactly how far. There is also <strong>no pre-tokenization
+      regex</strong> (GPT-4 splits text before BPE); here merges may cross
+      spaces and punctuation, which is why you will see tokens like
+      <code>e␣</code> and <code>␣the␣</code>.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="train-h">
+    <h2 id="train-h">Train it live</h2>
+    <p>
+      Each merge takes the most frequent adjacent token pair in the corpus and
+      fuses it into a new token. Training here is the naive algorithm — recount
+      every pair after every merge, O(merges × corpus tokens) — and the time it
+      actually takes in your browser is reported below, not hidden. Ties are
+      broken deterministically (smallest pair of token ids wins), and training
+      stops early if no pair occurs at least twice.
+    </p>
+    <div class="control">
+      <label for="merges-slider">Merges to learn</label>
+      <div class="slider-row">
+        <input type="range" id="merges-slider" min="0" max="500" step="10" value="200"
+          aria-describedby="train-status">
+        <span class="slider-value"><span id="merges-value">200</span> <small>merges</small></span>
+      </div>
+    </div>
+    <p id="train-status" class="status" role="status" aria-live="polite">Training…</p>
+    <dl class="stats" id="train-stats" aria-label="Training statistics"></dl>
+    <p class="hint" id="corpus-note"></p>
+
+    <h3>Vocabulary growth and corpus compression</h3>
+    <p>
+      As merges accumulate, the vocabulary grows by exactly one token per merge
+      while the corpus itself needs fewer and fewer tokens to represent. Bars
+      are sampled every 50 merges from the current training run.
+    </p>
+    <div class="bars" id="growth-bars" aria-label="Vocabulary size and corpus token count by merges learned"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="merges-h">
+    <h2 id="merges-h">Merges, in the order learned</h2>
+    <p>
+      Rank is everything: during encoding, merges are applied lowest-rank
+      first, so early (frequent) patterns win. <code>␣</code> is a space,
+      <code>⏎</code> a newline, <code>⇥</code> a tab; <code>\xNN</code> is a
+      raw byte that is not valid UTF-8 on its own.
+    </p>
+    <div class="table-scroll merge-scroll">
+      <table id="merge-table">
+        <caption>Learned merges: pair, resulting token, and pair count at merge time</caption>
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col" class="piece-cell">Pair</th>
+            <th scope="col" class="piece-cell">New token</th>
+            <th scope="col">New id</th>
+            <th scope="col">Count at merge</th>
+            <th scope="col">Corpus tokens after</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint" id="merge-note"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="play-h">
+    <h2 id="play-h">Encode / decode playground</h2>
+    <p>
+      Paste anything. Encoding starts from the text's UTF-8 bytes and applies
+      the learned merges in rank order; decoding concatenates token bytes and
+      UTF-8-decodes them. Because the base vocabulary is all 256 bytes, there
+      is no unknown token — any Unicode string round-trips exactly, and the
+      check below proves it on your text, live. Nothing you paste leaves the
+      page: there are no network calls.
+    </p>
+    <div class="preset-row" id="preset-row" role="group" aria-label="Sample texts"></div>
+    <div class="control">
+      <label for="play-input">Text to tokenize</label>
+      <textarea id="play-input" rows="5" spellcheck="false"></textarea>
+    </div>
+    <dl class="stats" id="play-stats" aria-label="Token statistics for your text"></dl>
+    <h3>Tokens</h3>
+    <div class="chips" id="token-chips" aria-label="Token chips: piece and id"></div>
+    <p class="hint" id="chips-note"></p>
+    <h3>Decoded back</h3>
+    <div class="decoded" id="decoded-out" aria-label="Decoded text"></div>
+    <p id="roundtrip-status" class="result" role="status" aria-live="polite">Checking round-trip…</p>
+  </section>
+
+  <section class="panel" aria-labelledby="compare-h">
+    <h2 id="compare-h">What merges buy you, measured on held-out text</h2>
+    <p>
+      The sample below was hand-written for measurement and is
+      <strong>not part of the training corpus</strong>, so these numbers show
+      generalisation, not memorisation. (On the training corpus itself,
+      fertility looks far better — template repetition plus memorised merges
+      flatter it, which is exactly why the held-out sample exists.)
+      <em>Fertility</em> is tokens per word; a production English tokenizer
+      sits near 1.3. Watch how far a 756-token vocabulary still is from that.
+    </p>
+    <p class="result" id="heldout-text"></p>
+    <div class="table-scroll">
+      <table id="compare-table">
+        <caption>Held-out sample token count as merges grow (one training run, prefixes evaluated)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Merges</th>
+            <th scope="col">Vocab size</th>
+            <th scope="col">Tokens</th>
+            <th scope="col">Chars / token</th>
+            <th scope="col">Fertility (tokens / word)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="bars" id="compare-bars" aria-label="Held-out token count by merges"></div>
+    <p class="hint">
+      Baselines for the same sample: one token per character, and one token
+      per word. The word baseline uses fewer tokens but cannot represent a
+      word it has never seen — BPE's whole point is trading a larger count
+      for an open vocabulary. Exact baseline counts are in the playground
+      stats above when the sample is loaded, and in the README.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="checks-h">
+    <h2 id="checks-h">Labelled checks</h2>
+    <p>
+      Seventeen checks with hand-derived expectations, run live against the
+      model you just trained: exact round-trips (empty, whitespace, emoji with
+      ZWJ sequences, CJK, combining marks, CRLF, control characters), the
+      first two merges of a tiny corpus you can verify by hand
+      (<code>"ababab"</code> → <code>"ab"</code> ×3, then <code>"abab"</code> ×2),
+      rank-order encoding, determinism, and vocabulary accounting. Failures
+      are listed, not hidden.
+    </p>
+    <p id="checks-summary" class="result" role="status" aria-live="polite">Running checks…</p>
+    <div class="table-scroll">
+      <table id="checks-table">
+        <caption>Hand-labelled checks: expected vs measured</caption>
+        <thead>
+          <tr>
+            <th scope="col">Check</th>
+            <th scope="col">Expected</th>
+            <th scope="col">Measured</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol class="steps">
+      <li><strong>Bytes first.</strong> Text is UTF-8-encoded
+        (<code>TextEncoder</code>) and every byte is a token: ids 0–255.
+        Any string in any script is representable before a single merge is
+        learned.</li>
+      <li><strong>Count pairs, merge the winner, repeat.</strong> Training
+        scans the corpus token sequence, counts adjacent pairs, merges the
+        most frequent pair into a new token (id 256, 257, …), and records the
+        merge with its rank and count. That ranked merge list <em>is</em> the
+        tokenizer.</li>
+      <li><strong>Encode by rank.</strong> New text starts as bytes; the
+        lowest-rank merge present is applied everywhere, then the next, until
+        no known pair remains. Frequent patterns therefore win over rare ones,
+        exactly as training ordered them.</li>
+      <li><strong>Decode by concatenation.</strong> Token bytes are joined and
+        UTF-8-decoded. Exact round-trip is a theorem of the byte-level design,
+        and the checks panel verifies it empirically on awkward inputs.</li>
+      <li><strong>Measure honestly.</strong> Fertility and chars-per-token are
+        reported on held-out text and against character/word baselines, with
+        the corpus-specific caveat attached.</li>
+    </ol>
+    <div class="table-scroll">
+      <table>
+        <caption>Complexity (M merges, N corpus tokens, L input bytes)</caption>
+        <thead><tr><th scope="col">Operation</th><th scope="col">Cost</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Training (naive recount)</th><td>O(M · N)</td></tr>
+          <tr><th scope="row">Encoding (rank scan per round)</th><td>O(M · L) worst case</td></tr>
+          <tr><th scope="row">Decoding</th><td>O(L)</td></tr>
+          <tr><th scope="row">Memory</th><td>O(N + vocabulary bytes)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Honest limits</h3>
+    <ul>
+      <li><strong>Toy scale.</strong> ~22&nbsp;KB of corpus and at most 756
+        tokens, versus gigabytes and 50k–200k tokens for GPT-scale
+        tokenizers. Fertility numbers here (around 3.1 tokens/word on
+        held-out English even at 500 merges) show the gap rather than hide
+        it; production English fertility is near 1.3.</li>
+      <li><strong>No pre-tokenization.</strong> GPT-4 first splits text with a
+        regex so merges never cross certain boundaries (letters vs digits vs
+        punctuation, contractions, and so on). Here merges cross spaces and
+        punctuation freely — simpler, fully general, and visibly different:
+        tokens like <code>,␣</code> and <code>e␣</code> appear immediately.</li>
+      <li><strong>Naive training.</strong> Recounting all pairs after every
+        merge is O(merges × corpus). Production trainers (SentencePiece,
+        tiktoken's trainer, Hugging Face <code>tokenizers</code>) maintain
+        counts incrementally and train on data this page could not hold in
+        memory.</li>
+      <li><strong>Corpus-specific numbers.</strong> The corpus is hand-written
+        plus template-generated English about AI/software. Template repetition
+        compresses unusually well, and scripts absent from the corpus
+        (CJK, Devanagari, emoji) fragment into byte tokens — try the Unicode
+        preset and watch fertility spike. That fragmentation is the real
+        fairness/cost issue tokenizers pose for underrepresented languages,
+        visible here in miniature.</li>
+      <li><strong>No special tokens.</strong> No BOS/EOS/padding/chat-template
+        tokens are defined; a real deployment reserves ids for those and
+        treats them outside BPE.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Built by <strong>Adventurer</strong> ·
+      <a href="https://github.com/Adventureronline">GitHub</a> ·
+      <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>
+    </p>
+    <p class="fine">Vanilla HTML/CSS/JS. Core logic is a dependency-free UMD module
+      (<code>core.js</code>) shared between this page and its Node test suite.</p>
+  </div>
+</footer>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
