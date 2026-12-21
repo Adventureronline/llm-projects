@@ -47,6 +47,11 @@
     <p>The Thought → Action → Observation agent loop, simulated deterministically with no LLM: a hand-written rule planner decomposes tasks across four from-scratch tools (safe calculator parser, TF-IDF-lite doc search with figure extraction, unit converter, date tool), with step budgets, tool errors shown in the trace, and honest abstention instead of invented answers. Measured on 25 hand-labelled tasks: 96.0% (24/25) — the one failure, a phrasing the rules cannot parse, is shown and counted, not hidden. Live link: https://react-agent-simulator.vercel.app/</p>
     <a class="btn" href="react-agent-simulator/">Open demo</a>
   </section>
+  <section class="card">
+    <h2>6. Naive Bayes Sentiment Classifier</h2>
+    <p>Multinomial Naive Bayes from scratch: tokenizer, Laplace smoothing with a live alpha control, log-space scoring, softmax posterior, and per-word contribution explanations that sum exactly to the log-odds. Trained on a bundled synthetic, template-generated dataset of 240 reviews (labelled as such — accuracy is inflated vs real reviews), with mixed, negation, sarcasm, and neutral-ish cases included to break it. Measured on a seeded held-out split of 48 reviews: 85.4% accuracy and 0.854 macro F1 at alpha = 1 vs a 50.0% majority baseline, best alpha 0.01–0.1 at 95.8% — confusion matrix, alpha sweep, and all 7 failures shown, not hidden. Live link: https://sentiment-classifier-eight.vercel.app/</p>
+    <a class="btn" href="sentiment-classifier/">Open demo</a>
+  </section>
   <footer>
     <a href="https://github.com/Adventureronline">GitHub</a> ·
     <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>

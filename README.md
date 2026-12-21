@@ -15,6 +15,7 @@ One live project per day, each with a working demo, source code, measured evalua
 
 | 4 | [BPE Tokenizer From Scratch](bpe-tokenizer/) | Byte-level BPE trained live in-browser on a 22,375-byte bundled corpus: merge table in rank order, vocab growth, encode/decode round-trip, fertility/compression vs char and word baselines, held-out comparison (500 merges: 2.115 chars/token, fertility 3.125 held-out vs 1.216 on-corpus), 17 labelled checks | https://bpe-tokenizer-woad.vercel.app/ |
 | 5 | [ReAct Agent Simulator](react-agent-simulator/) | Deterministic rule-based simulation of the ReAct agent loop (no LLM): Thought/Action/Observation trace, 4 from-scratch tools, step budgets, abstention, measured evaluation (96.0%, 24/25 hand-labelled tasks, failure shown) | https://react-agent-simulator.vercel.app/ |
+| 6 | [Naive Bayes Sentiment Classifier](sentiment-classifier/) | Multinomial Naive Bayes from scratch: tokenizer, Laplace smoothing with live alpha control, log-space scoring, per-word contribution explanations, seeded stratified split, confusion matrix + per-class/macro P/R/F1 + majority baseline + alpha sweep + failures shown; trained on a bundled synthetic template-generated dataset of 240 reviews (labelled as such, accuracy inflated vs real reviews), measured 85.4% accuracy / 0.854 macro F1 at alpha=1 on 48 held-out reviews vs 50.0% baseline, best alpha 0.01–0.1 at 95.8% | https://sentiment-classifier-eight.vercel.app/ |
 
 ## Connect
 

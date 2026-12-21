@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naive Bayes Sentiment Classifier — Adventurer</title>
+<meta name="description" content="Multinomial Naive Bayes sentiment classification from scratch in vanilla JS: tokenizer, Laplace smoothing with a live alpha control, log-space scoring, per-word contribution explanations, and a measured evaluation with confusion matrix, precision/recall/F1, alpha sweep, and failures shown. Trained on a bundled synthetic dataset — labelled as such.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-name">Adventurer</div>
+        <div class="brand-headline">AI &amp; Software Engineer | LLMs, DSA &amp; Machine Learning | Open to Remote Roles &amp; Relocation Abroad</div>
+      </div>
+    </div>
+    <nav class="site-links" aria-label="Profiles">
+      <a href="../">LLM Projects</a>
+      <a href="https://github.com/Adventureronline" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/adventurer-b86841457/" rel="noopener">LinkedIn</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">LLM Projects · Project 6</p>
+    <h1>Naive Bayes <span class="accent">Sentiment Classifier</span></h1>
+    <p class="lede">
+      The classic first machine-learning model, built from scratch: a
+      <strong>multinomial Naive Bayes</strong> classifier that learns, from
+      labelled reviews, how likely each word is in positive vs negative text —
+      then scores new text in log space and explains itself word by word.
+      Type a review, move the smoothing slider, and watch the posterior, the
+      per-word contributions, and the held-out evaluation all recompute live.
+    </p>
+    <p class="honest-note">
+      <strong>Honest label — the training data is synthetic.</strong>
+      The bundled 240 reviews (120 positive / 120 negative) were
+      <strong>generated from hand-written templates</strong> with rotating
+      product, movie, aspect, and adjective slots. They are
+      <strong>not real reviews</strong>. Template text is far more separable
+      than real-world reviews, so the accuracy measured below is
+      <strong>inflated</strong> and must not be quoted as real-world sentiment
+      performance. The dataset does deliberately include harder cases —
+      mixed reviews, negation, sarcasm, neutral-ish wording — and the
+      failures on them are shown, not hidden.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="classify-h">
+    <h2 id="classify-h">Classify a review</h2>
+    <p>
+      Pick a sample (the negation and sarcasm ones are there to break it) or
+      write your own. Prediction is live: class priors plus, for every word,
+      <code>log P(word | class)</code> with Laplace smoothing, turned into a
+      posterior with softmax. Words never seen in training are flagged as
+      out-of-vocabulary and contribute exactly zero.
+    </p>
+    <div class="control">
+      <label for="sample-select">Sample reviews</label>
+      <select id="sample-select"></select>
+    </div>
+    <div class="control">
+      <label for="review-input">Review text</label>
+      <textarea id="review-input" rows="3" spellcheck="false"></textarea>
+    </div>
+    <div class="control">
+      <label for="alpha-slider">Laplace smoothing alpha (retrains the model)</label>
+      <div class="slider-row">
+        <input type="range" id="alpha-slider" min="0" max="7" step="1" value="5"
+          aria-describedby="alpha-note">
+        <span class="slider-value">α = <span id="alpha-value">1</span></span>
+      </div>
+      <p class="hint" id="alpha-note">
+        P(word | class) = (count + α) / (class tokens + α × vocabulary).
+        Small α trusts the counts; large α flattens every word toward equal
+        probability in both classes. With a 383-word vocabulary, α = 1 already
+        adds 383 pseudo-tokens per class — try the ends of the slider and
+        compare the evaluation below.
+      </p>
+    </div>
+    <p id="prediction-summary" class="result" role="status" aria-live="polite">Training…</p>
+    <div id="posterior-bars" class="bars" aria-label="Posterior probability per class"></div>
+
+    <h3>Why? Per-word contributions</h3>
+    <p class="hint">
+      Contribution = count × (log P(word | positive) − log P(word | negative)).
+      Prior log-odds plus the sum of all contributions equals the total
+      log-odds exactly — that identity is pinned by the test suite.
+    </p>
+    <p id="explain-summary" class="status"></p>
+    <div class="contrib-grid">
+      <div class="table-scroll">
+        <table>
+          <caption>Pushing positive</caption>
+          <thead>
+            <tr><th scope="col">Word</th><th scope="col">×</th>
+              <th scope="col">log P(w|+)</th><th scope="col">log P(w|−)</th>
+              <th scope="col">Contribution</th></tr>
+          </thead>
+          <tbody id="contrib-pos-body"></tbody>
+        </table>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption>Pushing negative</caption>
+          <thead>
+            <tr><th scope="col">Word</th><th scope="col">×</th>
+              <th scope="col">log P(w|+)</th><th scope="col">log P(w|−)</th>
+              <th scope="col">Contribution</th></tr>
+          </thead>
+          <tbody id="contrib-neg-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="oov-panel"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="model-h">
+    <h2 id="model-h">Dataset &amp; model inspector</h2>
+    <p>
+      Seeded stratified split (mulberry32, seed <strong>42</strong>): each class
+      is shuffled separately and split 80/20, giving 192 training reviews
+      (96 per class) and 48 held-out test reviews (24 per class). The same seed
+      always produces the same split, in the browser and in Node.
+    </p>
+    <dl class="stats" id="dataset-stats" aria-label="Dataset and model statistics"></dl>
+    <h3>Most indicative words (log-odds)</h3>
+    <p class="hint">
+      Ranked by log P(word | positive) − log P(word | negative) at the current
+      α, with raw training counts — a word that looks decisive because it
+      appeared a handful of times in one class only is visible as exactly that.
+    </p>
+    <div class="contrib-grid">
+      <div class="table-scroll">
+        <table>
+          <caption>Most positive-indicative</caption>
+          <thead>
+            <tr><th scope="col">Word</th><th scope="col">Log-odds</th>
+              <th scope="col">Count +</th><th scope="col">Count −</th></tr>
+          </thead>
+          <tbody id="indicative-pos-body"></tbody>
+        </table>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption>Most negative-indicative</caption>
+          <thead>
+            <tr><th scope="col">Word</th><th scope="col">Log-odds</th>
+              <th scope="col">Count +</th><th scope="col">Count −</th></tr>
+          </thead>
+          <tbody id="indicative-neg-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="eval-h">
+    <h2 id="eval-h">Held-out evaluation, computed live</h2>
+    <p>
+      The 48 test reviews are never trained on. Everything below recomputes
+      when α changes. Remember the honest label: this measures performance on
+      synthetic, template-generated text from the same templates as the
+      training data — an upper bound, not a real-world estimate. Failures are
+      listed in full.
+    </p>
+    <p id="eval-summary" class="result" role="status" aria-live="polite">Evaluating…</p>
+    <div class="contrib-grid">
+      <div class="table-scroll">
+        <table>
+          <caption>Confusion matrix (rows: true, columns: predicted)</caption>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">Pred. positive</th>
+              <th scope="col">Pred. negative</th></tr>
+          </thead>
+          <tbody id="confusion-body"></tbody>
+        </table>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption>Precision / recall / F1 per class</caption>
+          <thead>
+            <tr><th scope="col">Class</th><th scope="col">Precision</th>
+              <th scope="col">Recall</th><th scope="col">F1</th>
+              <th scope="col">Support</th></tr>
+          </thead>
+          <tbody id="metrics-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <p id="baseline-line" class="status"></p>
+
+    <h3>Alpha sweep (same split, retrained per α)</h3>
+    <div class="table-scroll">
+      <table>
+        <caption>Test accuracy vs smoothing strength; current α highlighted</caption>
+        <thead>
+          <tr><th scope="col">α</th><th scope="col">Correct</th>
+            <th scope="col">Accuracy</th><th scope="col">Macro F1</th></tr>
+        </thead>
+        <tbody id="sweep-body"></tbody>
+      </table>
+    </div>
+
+    <h3>Failures (misclassified test reviews)</h3>
+    <div id="eval-failures"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol class="steps">
+      <li><strong>Tokenize.</strong> Lowercase, expand “n't” to “not”, take
+        letter/digit runs as tokens. No stemming, no stopword removal — every
+        token counts, the classic multinomial setup.</li>
+      <li><strong>Count.</strong> Training builds the vocabulary, per-class
+        word counts, per-class token totals, and class priors
+        (96/192 = 0.5 each here, so the prior log-odds is exactly 0).</li>
+      <li><strong>Smooth.</strong> P(word | class) = (count + α) /
+        (class tokens + α × |V|). A word seen only in positive reviews still
+        gets a small, finite negative-class probability instead of zero —
+        without smoothing, one unseen word would veto a whole class.</li>
+      <li><strong>Score in log space.</strong> log P(class) + Σ log P(word |
+        class), so hundreds of small probabilities never underflow to zero.
+        Softmax over the two scores gives the posterior.</li>
+      <li><strong>Explain by subtraction.</strong> Each word's contribution is
+        its count times the difference of its two log-probabilities; the
+        contributions plus the prior log-odds sum to the total log-odds
+        exactly, so the explanation is the computation, not a story about it.</li>
+      <li><strong>Measure honestly.</strong> A seeded, stratified 80/20 split
+        holds out 48 reviews; confusion matrix, per-class and macro
+        precision/recall/F1, a majority-class baseline, an α sweep, and every
+        failure are computed live above.</li>
+    </ol>
+    <h3>Honest limits</h3>
+    <ul>
+      <li><strong>Synthetic data, inflated accuracy.</strong> Training and test
+        reviews come from the same hand-written templates, so the test score
+        mostly measures template separability. Real reviews — typos, slang,
+        domain shift, genuinely ambiguous sentiment — would score far lower.
+        Do not quote these numbers as real-world performance.</li>
+      <li><strong>Independence assumption.</strong> “Naive” means each word is
+        treated as independent evidence given the class. Correlated words
+        (“battery”, “life”, “dies”) get counted multiple times, which is why
+        Naive Bayes posteriors are notoriously overconfident — a 99%
+        posterior here does not mean 99% certainty.</li>
+      <li><strong>Negation, sarcasm, and word-order blindness.</strong> It is a
+        bag of unigrams: “not good” and “good, not bad” are nearly the same
+        bag. The tokenizer keeps an explicit “not” token, but nothing scopes
+        it to the word it negates. Sarcasm (“Great, it broke again”) reads as
+        praise. Try the negation and sarcasm samples above and watch it fail.</li>
+      <li><strong>Out-of-vocabulary words are ignored.</strong> A word absent
+        from the 192 training reviews contributes exactly zero, however
+        sentiment-laden it is (“splendiferous” moves nothing). They are
+        flagged in the UI rather than silently dropped.</li>
+      <li><strong>Small data, brittle counts.</strong> With ~1,350 training
+        tokens per class, many “indicative” words rest on a handful of
+        occurrences, and the α sweep shows how much the score depends on
+        smoothing at this scale. More data would matter more than any α.</li>
+      <li><strong>No network, no state.</strong> Everything runs in this page;
+        nothing you type leaves it.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Built by <strong>Adventurer</strong> ·
+      <a href="https://github.com/Adventureronline">GitHub</a> ·
+      <a href="https://www.linkedin.com/in/adventurer-b86841457/">LinkedIn</a>
+    </p>
+    <p class="fine">Vanilla HTML/CSS/JS. Core logic is a dependency-free UMD module
+      (<code>core.js</code>) shared between this page and its Node test suite.
+      Trained on synthetic, template-generated reviews — see the honest label above.</p>
+  </div>
+</footer>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
